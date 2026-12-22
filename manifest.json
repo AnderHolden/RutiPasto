@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "Rutas de Buses Pasto Offline",
-  "short_name": "Rutas Pasto",
-  "description": "Sistema de transporte público urbano de San Juan de Pasto (SETPasto / Avante) - 23 rutas oficiales con paradas y recorridos offline.",
+  "name": "RutiPasto — Planea tu viaje en bus (SETPasto Offline)",
+  "short_name": "RutiPasto",
+  "description": "Planeador de viajes estilo Uber para el transporte público de San Juan de Pasto (SETPasto / Avante). Calcula tu ruta exacta Origen a Destino en las 23 rutas Estratégicas y Complementarias offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0A1F44",
-  "theme_color": "#0A1F44",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "orientation": "portrait-primary",
   "icons": [
     {

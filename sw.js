@@ -1,15 +1,18 @@
 /**
- * Service Worker para Rutas Pasto Offline (PWA)
- * Versión: 1.1
- * Diseñado para garantizar disponibilidad offline instantánea y soporte para PWA instalada en móvil.
+ * Service Worker para RutiPasto (PWA Offline-First)
+ * Versión: 2.2 — Planeador Estilo Uber + Base de Datos Completa de Pasto (SETPasto)
+ * Garantiza disponibilidad offline instantánea, actualización automática sin reinstalar
+ * y caché optimizada para mosaicos de mapa OpenStreetMap (estilizados estilo Uber).
  */
 
-const CACHE_NAME = 'rutas-pasto-v1.6';
+const CACHE_NAME = 'rutas-pasto-v2.2';
+const TILE_CACHE_NAME = 'map-tiles-v2';
 
 const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/styles.css',
+    '/router.js',
     '/app.js',
     '/manifest.json',
     '/data/rutas.js',
@@ -24,17 +27,16 @@ const STATIC_ASSETS = [
     '/assets/leaflet/images/marker-shadow.png'
 ];
 
-// Instalación: Pre-almacena en caché de forma individual y segura cada recurso estático
+// Instalación: Pre-almacena en caché cada recurso esencial de la PWA
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
-            console.log('[SW] Pre-almacenando recursos esenciales...');
+            console.log('[SW v2.1] Pre-almacenando recursos esenciales...');
             for (const asset of STATIC_ASSETS) {
                 try {
                     const response = await fetch(asset, { cache: 'no-cache' });
                     if (response.ok) {
                         await cache.put(asset, response.clone());
-                        // Asegurar compatibilidad cruzada entre '/' e '/index.html'
                         if (asset === '/' || asset === '/index.html') {
                             await cache.put('/', response.clone());
                             await cache.put('/index.html', response.clone());
@@ -43,29 +45,29 @@ self.addEventListener('install', (event) => {
                         }
                     }
                 } catch (err) {
-                    console.warn('[SW] Advertencia al cachear:', asset, err);
+                    console.warn('[SW v2.1] Advertencia al cachear:', asset, err);
                 }
             }
-            console.log('[SW] Pre-caché completado con éxito.');
-        }).then(() => self.skipWaiting())
+            console.log('[SW v2.1] Pre-caché completado con éxito.');
+        })
     );
 });
 
-// Escucha mensajes del cliente para forzar actualización inmediata (SKIP_WAITING)
+// Escucha mensajes del cliente para activar inmediatamente la nueva versión (SKIP_WAITING)
 self.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'SKIP_WAITING') {
         self.skipWaiting();
     }
 });
 
-// Activación: Limpieza de versiones antiguas de caché y control inmediato
+// Activación: Limpieza de cachés antiguas y toma de control de clientes
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
                 keys.map((key) => {
-                    if (key !== CACHE_NAME && key !== 'map-tiles-v1') {
-                        console.log('[SW] Eliminando caché antigua:', key);
+                    if (key !== CACHE_NAME && key !== TILE_CACHE_NAME) {
+                        console.log('[SW v2.1] Eliminando caché antigua:', key);
                         return caches.delete(key);
                     }
                 })
@@ -74,14 +76,23 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch: Manejo optimizado para navegación PWA, recursos estáticos y mapa
+// Fetch: Manejo optimizado para APIs en vivo, mosaicos de mapa, navegación PWA y estáticos
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // 1. Mosaicos de mapa (OpenStreetMap)
+    // 0. APIs en tiempo real (Supabase y geocodificación Nominatim): siempre red directa
+    if (
+        url.hostname.includes('supabase.co') ||
+        url.hostname.includes('nominatim.openstreetmap.org') ||
+        event.request.method !== 'GET'
+    ) {
+        return;
+    }
+
+    // 1. Mosaicos de mapa (OpenStreetMap estilizados como mapa Uber)
     if (url.hostname.includes('tile.openstreetmap.org')) {
         event.respondWith(
-            caches.open('map-tiles-v1').then(async (tileCache) => {
+            caches.open(TILE_CACHE_NAME).then(async (tileCache) => {
                 const cachedResponse = await tileCache.match(event.request);
                 if (cachedResponse) {
                     return cachedResponse;
@@ -100,34 +111,34 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 2. Peticiones de Navegación (HTML de inicio / apertura de la PWA instalada)
-    const isNavigation = event.request.mode === 'navigate' || 
-                         (event.request.method === 'GET' && event.request.headers.get('accept')?.includes('text/html'));
+    // 2. Peticiones de Navegación (apertura de la PWA instalada)
+    const isNavigation =
+        event.request.mode === 'navigate' ||
+        (event.request.method === 'GET' && event.request.headers.get('accept')?.includes('text/html'));
 
     if (isNavigation) {
         event.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE_NAME);
 
-                // Prioridad Cache First para arranque instantáneo de la app instalada
-                const cached = await cache.match(event.request, { ignoreSearch: true })
-                    || await cache.match('/', { ignoreSearch: true })
-                    || await cache.match('/index.html', { ignoreSearch: true })
-                    || await cache.match('./', { ignoreSearch: true });
+                const cached =
+                    (await cache.match(event.request, { ignoreSearch: true })) ||
+                    (await cache.match('/', { ignoreSearch: true })) ||
+                    (await cache.match('/index.html', { ignoreSearch: true })) ||
+                    (await cache.match('./', { ignoreSearch: true }));
 
                 if (cached) {
-                    // En segundo plano actualizar si hay conexión
-                    fetch(event.request).then((networkResponse) => {
-                        if (networkResponse && networkResponse.status === 200) {
-                            cache.put(event.request, networkResponse.clone());
-                            cache.put('/', networkResponse.clone());
-                        }
-                    }).catch(() => { /* Sin conexión: continuar con caché */ });
-
+                    fetch(event.request, { cache: 'no-cache' })
+                        .then((networkResponse) => {
+                            if (networkResponse && networkResponse.status === 200) {
+                                cache.put(event.request, networkResponse.clone());
+                                cache.put('/', networkResponse.clone());
+                            }
+                        })
+                        .catch(() => {});
                     return cached;
                 }
 
-                // Si no estaba en caché, buscar en red
                 try {
                     const networkResponse = await fetch(event.request);
                     if (networkResponse && networkResponse.status === 200) {
@@ -136,12 +147,12 @@ self.addEventListener('fetch', (event) => {
                     }
                     return networkResponse;
                 } catch (err) {
-                    // Fallback a la raíz si falla la red
-                    const fallback = await cache.match('/', { ignoreSearch: true }) 
-                                  || await cache.match('/index.html', { ignoreSearch: true });
+                    const fallback =
+                        (await cache.match('/', { ignoreSearch: true })) ||
+                        (await cache.match('/index.html', { ignoreSearch: true }));
                     if (fallback) return fallback;
 
-                    return new Response('Aplicación sin conexión disponible.', {
+                    return new Response('RutiPasto disponible sin conexión.', {
                         status: 200,
                         headers: { 'Content-Type': 'text/html; charset=utf-8' }
                     });
@@ -151,23 +162,27 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 3. Recursos estáticos (CSS, JS, imágenes, iconos, fuentes) - Cache First
-    event.respondWith(
-        caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-            return fetch(event.request).then((networkResponse) => {
-                if (networkResponse && networkResponse.status === 200 && event.request.method === 'GET') {
-                    const responseClone = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, responseClone);
-                    });
+    // 3. Recursos estáticos del mismo origen (CSS, JS, datos, iconos) - Cache First
+    if (url.origin === self.location.origin) {
+        event.respondWith(
+            caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
+                if (cachedResponse) {
+                    return cachedResponse;
                 }
-                return networkResponse;
-            }).catch(() => {
-                return new Response('', { status: 408, statusText: 'Resource unavailable offline' });
-            });
-        })
-    );
+                return fetch(event.request)
+                    .then((networkResponse) => {
+                        if (networkResponse && networkResponse.status === 200) {
+                            const responseClone = networkResponse.clone();
+                            caches.open(CACHE_NAME).then((cache) => {
+                                cache.put(event.request, responseClone);
+                            });
+                        }
+                        return networkResponse;
+                    })
+                    .catch(() => {
+                        return new Response('', { status: 408, statusText: 'Resource unavailable offline' });
+                    });
+            })
+        );
+    }
 });

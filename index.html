@@ -2,62 +2,87 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Rutas Pasto Offline - SETPasto Sistema de Transporte</title>
-    <meta name="description" content="Consulta offline del Sistema Estratégico de Transporte Público de Pasto (SETPasto / Avante). 23 rutas oficiales con paradas y recorridos urbanos.">
-    <meta name="theme-color" content="#0A1F44">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>RutiPasto — Planea tu viaje en bus por Pasto (SETPasto Offline)</title>
+    <meta name="description" content="Planeador de viajes estilo Uber para el transporte público de San Juan de Pasto (SETPasto / Avante). Calcula tu recorrido exacto Origen a Destino en las 23 rutas Estratégicas y Complementarias, 100% offline.">
+    <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Rutas Pasto">
+    <meta name="apple-mobile-web-app-title" content="RutiPasto">
 
     <!-- PWA Manifest & Icons -->
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 
-    <!-- Leaflet CSS (Almacenado localmente, sin dependencias CDN) -->
+    <!-- Leaflet CSS local (sin dependencias externas obligatorias) -->
     <link rel="stylesheet" href="assets/leaflet/leaflet.css">
 
-    <!-- Estilos de la Aplicación -->
+    <!-- Sistema de Diseño Uber-Style para RutiPasto -->
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-    <!-- Header Principal -->
-    <header class="app-header">
-        <div class="header-container">
-            <a href="#" class="brand" onclick="mostrarTodasLasRutas(); return false;">
-                <div class="brand-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="18" height="15" rx="3"></rect>
-                        <line x1="3" y1="9" x2="21" y2="9"></line>
-                        <circle cx="7" cy="14" r="1.5"></circle>
-                        <circle cx="17" cy="14" r="1.5"></circle>
-                        <line x1="6" y1="18" x2="6" y2="21"></line>
-                        <line x1="18" y1="18" x2="18" y2="21"></line>
+    <!-- =====================================================================
+         MAPA INTERACTIVO PANTALLA COMPLETA (ESTILO UBER)
+         ===================================================================== -->
+    <main class="app-shell" aria-label="Mapa y planeador de viajes RutiPasto">
+        <div id="map" class="full-map" role="application" aria-label="Mapa interactivo de rutas de San Juan de Pasto"></div>
+
+        <!-- Barra Superior Flotante (Móvil + Acciones Globales sobre el mapa) -->
+        <header class="floating-topbar">
+            <!-- Marca visible en móvil (en escritorio va integrada en el panel lateral) -->
+            <a href="#" class="brand-pill mobile-only" id="btnBrandMobile" aria-label="Inicio RutiPasto">
+                <span class="brand-logo-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="3" width="16" height="15" rx="3"></rect>
+                        <line x1="4" y1="9" x2="20" y2="9"></line>
+                        <circle cx="8" cy="14" r="1.3"></circle>
+                        <circle cx="16" cy="14" r="1.3"></circle>
+                        <line x1="7" y1="18" x2="7" y2="21"></line>
+                        <line x1="17" y1="18" x2="17" y2="21"></line>
                     </svg>
-                </div>
-                <div class="brand-info">
-                    <span class="brand-title">Rutas<span>Pasto</span></span>
-                    <span class="brand-sub">SETPasto Offline</span>
-                </div>
+                </span>
+                <span class="brand-pill-text">Ruti<span>Pasto</span></span>
+                <span id="connectionDotMobile" class="live-dot" title="Online"></span>
             </a>
 
-            <div class="header-actions">
-                <div id="connectionStatus" class="status-badge" title="Estado de conexión">
-                    <span class="status-dot"></span> Online
+            <!-- Acciones flotantes superiores derechas -->
+            <div class="topbar-actions">
+                <div id="connectionStatus" class="pill-btn pill-status desktop-only" title="Estado de conexión">
+                    <span class="status-dot"></span>
+                    <span id="connectionLabel">Online</span>
                 </div>
 
-                <button id="btnInstallApp" class="btn-install" type="button" title="Instalar como App">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button id="btnNewAlert" class="pill-btn pill-alert" type="button" title="Reportar desvío, trancón o cierre vial">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span class="pill-label">Reportar</span>
+                    <span id="alertsCountBadge" class="alerts-badge" style="display: none;">0</span>
+                </button>
+
+                <button id="btnShowAll" class="pill-btn" type="button" title="Ver todas las 23 rutas en el mapa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                        <line x1="8" y1="2" x2="8" y2="18"></line>
+                        <line x1="16" y1="6" x2="16" y2="22"></line>
+                    </svg>
+                    <span class="pill-label">23 Rutas</span>
+                </button>
+
+                <button id="btnInstallApp" class="pill-btn pill-install" type="button" title="Instalar app en tu dispositivo" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    Instalar
+                    <span>Instalar</span>
                 </button>
 
-                <button id="themeToggle" class="btn-icon" type="button" aria-label="Cambiar tema claro u oscuro" title="Modo Claro/Oscuro">
+                <button id="themeToggle" class="circle-map-btn" type="button" aria-label="Cambiar modo claro u oscuro" title="Cambiar mapa claro / oscuro">
                     <span id="themeIcon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -65,301 +90,545 @@
                     </span>
                 </button>
             </div>
+        </header>
+
+        <!-- Aviso compacto de Modo Offline sobre el mapa -->
+        <div id="offlineBanner" class="offline-floating-pill" role="status" style="display: none;">
+            <span class="offline-dot"></span>
+            <span>Modo sin conexión · Planeador y 23 rutas activos</span>
         </div>
-    </header>
 
-    <!-- Contenido Principal -->
-    <main class="main-content">
+        <!-- Controles Circulares Flotantes del Mapa (Estilo Uber) -->
+        <div class="map-side-controls">
+            <button id="btnRecenterTrip" class="circle-map-btn" type="button" title="Enfocar viaje en el mapa" aria-label="Enfocar viaje" style="display: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+                </svg>
+            </button>
+            <button id="btnLocation" class="circle-map-btn" type="button" title="Centrar en mi ubicación GPS" aria-label="Mi ubicación">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                    <circle cx="12" cy="12" r="7" stroke-opacity="0.35"></circle>
+                </svg>
+            </button>
+        </div>
 
-        <!-- Buscador Inteligente de Destinos y Rutas -->
-        <section class="search-section" aria-label="Buscador de rutas y lugares">
-            <div class="search-wrapper">
-                <span class="search-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </span>
-                <input 
-                    type="text" 
-                    id="searchInput" 
-                    class="search-input" 
-                    placeholder="¿A dónde vas? Ej: Parque Nariño, CESMAG, Terminal..." 
-                    aria-label="Buscar rutas por barrio, parada o lugar de interés"
-                    autocomplete="off"
-                >
-                <button id="searchClear" class="search-clear" type="button" aria-label="Limpiar búsqueda" title="Borrar">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
+        <!-- =================================================================
+             MODO FIJAR PIN EN EL MAPA (COMO UBER PIN PICKER)
+             ================================================================= -->
+        <div id="mapPickerOverlay" class="map-picker-overlay" style="display: none;" aria-hidden="true">
+            <div class="picker-top-banner">
+                <span id="pickerModeBadge" class="picker-mode-dot"></span>
+                <span id="pickerInstruction">Mueve el mapa para fijar tu origen</span>
             </div>
 
-            <!-- Accesos rápidos de búsqueda común en Pasto -->
-            <div class="quick-tags">
-                <button type="button" class="tag-btn tag-btn-highlight" id="btnRutasCercaDeMi">📍 Cerca de mí</button>
-                <button type="button" class="tag-btn" data-query="Mutis">🏫 Mutis / Rumipamba</button>
-                <button type="button" class="tag-btn" data-query="Farma Center">💊 Farma Center</button>
-                <button type="button" class="tag-btn" data-query="Unicentro">🛍️ Unicentro</button>
-                <button type="button" class="tag-btn" data-query="Parque Nariño">🏛️ Parque Nariño</button>
-                <button type="button" class="tag-btn" data-query="UDENAR">🎓 UDENAR</button>
-                <button type="button" class="tag-btn" data-query="CESMAG">🎓 CESMAG</button>
-                <button type="button" class="tag-btn" data-query="Terminal">🚌 Terminal</button>
-                <button type="button" class="tag-btn" data-query="Hospital">🏥 Hospital</button>
-                <button type="button" class="tag-btn" data-query="Chapalito">Chapalito</button>
-                <button type="button" class="tag-btn" data-query="Obonuco">Obonuco</button>
-            </div>
-
-            <!-- Panel de Resultados de Búsqueda -->
-            <div id="searchResultsPanel" class="search-results-panel">
-                <div class="search-results-header">
-                    <span>Resultados de la búsqueda</span>
-                    <span id="searchResultsCount" style="color: var(--color-accent); font-weight: 700;">0 resultados</span>
+            <div class="picker-center-pin" aria-hidden="true">
+                <div class="picker-pin-head" id="pickerPinHead">
+                    <span class="picker-pin-core"></span>
                 </div>
-                <div id="resultsGrid" class="results-grid"></div>
-            </div>
-        </section>
-
-        <!-- Sección del Mapa (Visible inmediatamente bajo el buscador) -->
-        <section id="mapSection" class="map-container-box" aria-label="Mapa interactivo de rutas de Pasto">
-            <div id="map"></div>
-
-            <!-- Controles flotantes sobre el mapa -->
-            <div class="map-floating-controls">
-                <button id="btnNewAlert" class="btn-map-control btn-map-alert" type="button" title="Reportar desvío o trancón en Pasto">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                        <line x1="12" y1="9" x2="12" y2="13"></line>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
-                    Reportar Alerta
-                </button>
-                <button id="btnShowAll" class="btn-map-control" type="button" title="Ver todas las 23 rutas en el mapa">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-                        <line x1="8" y1="2" x2="8" y2="18"></line>
-                        <line x1="16" y1="6" x2="16" y2="22"></line>
-                    </svg>
-                    Todas las rutas
-                </button>
-                <button id="btnLocation" class="btn-map-control" type="button" title="Ubicar mi posición actual">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-                    </svg>
-                    Mi ubicación
-                </button>
+                <div class="picker-pin-stem"></div>
+                <div class="picker-pin-shadow"></div>
             </div>
 
-            <!-- Aviso offline amigable para el mapa -->
-            <div id="offlineBanner" class="offline-banner">
-                <span>⚡ <strong>Modo sin conexión:</strong> Consulta tus rutas, paradas y horarios almacenados localmente.</span>
+            <div class="picker-confirm-card">
+                <div class="picker-resolved-info">
+                    <span class="picker-resolved-kicker" id="pickerKicker">UBICACIÓN SELECCIONADA</span>
+                    <strong id="pickerPlaceName">Centrando en Pasto...</strong>
+                    <span id="pickerPlaceSub" class="picker-resolved-sub">Mueve el mapa para ajustar el punto exacto</span>
+                </div>
+                <div class="picker-actions">
+                    <button id="btnCancelPicker" class="btn-uber-ghost" type="button">Cancelar</button>
+                    <button id="btnConfirmPicker" class="btn-uber-primary" type="button">Confirmar punto</button>
+                </div>
             </div>
-        </section>
+        </div>
 
-        <!-- Ficha de Ruta Seleccionada (Detalles técnicos y paradas) -->
-        <section id="routePanel" class="route-panel" aria-label="Detalles de la ruta seleccionada">
-            <div class="route-panel-header">
-                <div class="route-panel-title-area">
-                    <div style="display: flex; align-items: center; gap: 0.6rem;">
-                        <span id="panelRouteCode" class="route-code-badge">C10</span>
-                        <span id="panelRouteType" class="route-type-tag">Complementaria</span>
-                    </div>
-                    <div class="route-trajectory">
-                        <span id="panelTrajOrigen">Jamondino</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
+        <!-- =================================================================
+             PANEL PRINCIPAL ESTILO UBER (SIDEBAR ESCRITORIO / BOTTOM SHEET MÓVIL)
+             ================================================================= -->
+        <aside id="uberPanel" class="uber-panel sheet-half" aria-label="Planeador de viaje y catálogo de rutas">
+            <!-- Agarradera arrastrable/clicable para móvil -->
+            <button id="sheetHandle" class="sheet-handle-bar" type="button" aria-label="Expandir o contraer panel">
+                <span class="sheet-handle-pill"></span>
+            </button>
+
+            <!-- Encabezado del Panel (Desktop Brand + Selector de Modo) -->
+            <div class="panel-top-header">
+                <div class="desktop-brand-row">
+                    <a href="#" class="brand-lockup" id="btnBrandDesktop">
+                        <span class="brand-logo-mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="3" width="16" height="15" rx="3"></rect>
+                                <line x1="4" y1="9" x2="20" y2="9"></line>
+                                <circle cx="8" cy="14" r="1.3"></circle>
+                                <circle cx="16" cy="14" r="1.3"></circle>
+                                <line x1="7" y1="18" x2="7" y2="21"></line>
+                                <line x1="17" y1="18" x2="17" y2="21"></line>
+                            </svg>
+                        </span>
+                        <div class="brand-text-col">
+                            <h1 class="brand-heading">Ruti<span>Pasto</span></h1>
+                            <span class="brand-tagline">SETPasto · Tarifa $2.700</span>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Selector principal: Planear viaje vs Catálogo 23 rutas -->
+                <div class="mode-switcher" role="tablist" aria-label="Modo de consulta">
+                    <button id="tabTripPlanner" class="mode-tab active" role="tab" aria-selected="true" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="6" cy="6" r="2.5"></circle>
+                            <rect x="15.5" y="15.5" width="5" height="5" rx="0.8"></rect>
+                            <path d="M6 9v6a3 3 0 0 0 3 3h4"></path>
                         </svg>
-                        <span id="panelTrajDestino">Briceño</span>
+                        <span>Viaje</span>
+                    </button>
+                    <button id="tabCatalog" class="mode-tab" role="tab" aria-selected="false" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <rect x="3" y="4" width="18" height="14" rx="2.5"></rect>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                            <circle cx="7.5" cy="14.5" r="1"></circle>
+                            <circle cx="16.5" cy="14.5" r="1"></circle>
+                        </svg>
+                        <span>23 Rutas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 VISTA 1: PLANEADOR DE VIAJES ESTILO UBER (ORIGEN -> DESTINO)
+                 ============================================================= -->
+            <section id="viewTripPlanner" class="panel-view active" aria-label="Planear viaje de origen a destino">
+
+                <!-- Caja Dual Origen / Destino estilo Uber -->
+                <div class="uber-search-box">
+                    <div class="route-dots-track" aria-hidden="true">
+                        <span class="dot-origin"></span>
+                        <span class="dot-connector"></span>
+                        <span class="dot-destination"></span>
+                    </div>
+
+                    <div class="uber-inputs-col">
+                        <div class="uber-input-row" id="rowInputOrigen">
+                            <input
+                                type="text"
+                                id="inputOrigen"
+                                class="uber-input"
+                                placeholder="¿Dónde estás? (Origen o GPS)"
+                                autocomplete="off"
+                                aria-label="Punto de origen"
+                            >
+                            <button id="btnOrigenGps" class="input-inline-btn" type="button" title="Usar mi ubicación GPS" aria-label="Usar mi ubicación">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                                </svg>
+                            </button>
+                            <button id="btnClearOrigen" class="input-inline-btn clear-btn" type="button" aria-label="Borrar origen" style="display: none;">&times;</button>
+                        </div>
+
+                        <div class="uber-input-row" id="rowInputDestino">
+                            <input
+                                type="text"
+                                id="inputDestino"
+                                class="uber-input"
+                                placeholder="¿A dónde vas? Ej: Unicentro, UDENAR..."
+                                autocomplete="off"
+                                aria-label="Punto de destino"
+                            >
+                            <button id="btnClearDestino" class="input-inline-btn clear-btn" type="button" aria-label="Borrar destino" style="display: none;">&times;</button>
+                        </div>
+                    </div>
+
+                    <button id="btnSwapPoints" class="btn-swap-points" type="button" title="Invertir origen y destino (cambia sentido del bus)" aria-label="Invertir origen y destino">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="7 16 3 12 7 8"></polyline>
+                            <line x1="3" y1="12" x2="13" y2="12"></line>
+                            <polyline points="17 8 21 12 17 16"></polyline>
+                            <line x1="21" y1="12" x2="11" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Acciones rápidas bajo los campos -->
+                <div class="quick-actions-row">
+                    <button id="btnPickOnMap" class="quick-chip" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <span>Fijar en mapa</span>
+                    </button>
+                    <button id="btnRutasCercaDeMi" class="quick-chip" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span>Cerca de mí</span>
+                    </button>
+                    <button id="btnClearTrip" class="quick-chip quick-chip-subtle" type="button" style="display: none;">
+                        <span>Limpiar</span>
+                    </button>
+                </div>
+
+                <!-- Lista de Autocompletado Semántico -->
+                <div id="autocompletePanel" class="autocomplete-panel" style="display: none;" role="listbox" aria-label="Sugerencias de lugares">
+                    <div id="autocompleteList" class="autocomplete-list"></div>
+                </div>
+
+                <!-- Área desplazable dinámica del planeador -->
+                <div id="plannerBody" class="panel-scroll-body">
+
+                    <!-- SUBVISTA A: Estado inicial (Sugerencias populares + Recientes) -->
+                    <div id="plannerIdleState" class="planner-subview">
+                        <!-- Resumen de alertas activas si existen -->
+                        <div id="liveAlertsSummaryCard" class="live-alerts-strip" style="display: none;"></div>
+
+                        <!-- Viajes recientes -->
+                        <div id="recentTripsBlock" class="section-block" style="display: none;">
+                            <div class="section-block-header">
+                                <span class="section-kicker">Viajes recientes</span>
+                                <button id="btnClearRecents" class="link-subtle" type="button">Borrar</button>
+                            </div>
+                            <div id="recentTripsList" class="place-rows-list"></div>
+                        </div>
+
+                        <!-- Destinos populares de Pasto -->
+                        <div class="section-block">
+                            <div class="section-block-header">
+                                <span class="section-kicker">Destinos frecuentes en Pasto</span>
+                            </div>
+                            <div id="popularDestinationsList" class="place-rows-list"></div>
+                        </div>
+
+                        <!-- Explicación breve de Rutas Estratégicas vs Complementarias -->
+                        <div class="legend-card">
+                            <div class="legend-item">
+                                <span class="route-pill pill-estrategica">E1–E7</span>
+                                <div>
+                                    <strong>Estratégicas</strong>
+                                    <span>Corredores troncales de mayor frecuencia</span>
+                                </div>
+                            </div>
+                            <div class="legend-item">
+                                <span class="route-pill pill-complementaria">C1–C16</span>
+                                <div>
+                                    <strong>Complementarias</strong>
+                                    <span>Conexión directa con barrios y corregimientos</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUBVISTA B: Resultados "Cerca de mí" -->
+                    <div id="plannerNearbyState" class="planner-subview" style="display: none;">
+                        <div class="subview-header">
+                            <button id="btnBackFromNearby" class="btn-back-circle" type="button" aria-label="Volver">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                                    <polyline points="12 19 5 12 12 5"></polyline>
+                                </svg>
+                            </button>
+                            <div>
+                                <h2 class="subview-title">Rutas cerca de ti</h2>
+                                <span id="nearbySubtitle" class="subview-sub">Paradas a menos de 700 m</span>
+                            </div>
+                        </div>
+                        <div id="nearbyResultsList" class="ride-options-list"></div>
+                    </div>
+
+                    <!-- SUBVISTA C: Selector de Buses estilo Uber (Resultados Origen -> Destino) -->
+                    <div id="plannerResultsState" class="planner-subview" style="display: none;">
+                        <div class="trip-summary-header">
+                            <div>
+                                <h2 class="subview-title" id="tripSummaryTitle">Elige tu bus</h2>
+                                <span class="subview-sub" id="tripSummaryMeta">Calculando mejores rutas...</span>
+                            </div>
+                        </div>
+
+                        <!-- Filtros Semánticos: Todas / Estratégicas / Complementarias / Transbordo -->
+                        <div id="tripFilterBar" class="trip-filter-pills" role="tablist" aria-label="Filtrar por tipo de ruta">
+                            <button class="trip-filter-pill active" data-trip-filter="TODAS" type="button">Todas</button>
+                            <button class="trip-filter-pill" data-trip-filter="ESTRATEGICA" type="button">Estratégicas</button>
+                            <button class="trip-filter-pill" data-trip-filter="COMPLEMENTARIA" type="button">Complementarias</button>
+                            <button class="trip-filter-pill" data-trip-filter="TRANSBORDO" type="button" style="display: none;">Con transbordo</button>
+                        </div>
+
+                        <!-- Lista de tarjetas estilo Uber -->
+                        <div id="rideOptionsList" class="ride-options-list"></div>
+                    </div>
+
+                    <!-- SUBVISTA D: Guía Paso a Paso del Viaje Seleccionado -->
+                    <div id="plannerStepDetailState" class="planner-subview" style="display: none;">
+                        <div class="subview-header">
+                            <button id="btnBackToOptions" class="btn-back-circle" type="button" aria-label="Volver a opciones">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                                    <polyline points="12 19 5 12 12 5"></polyline>
+                                </svg>
+                            </button>
+                            <div class="step-detail-heading">
+                                <div class="step-detail-badges" id="stepDetailBadges"></div>
+                                <span id="stepDetailSummary" class="subview-sub"></span>
+                            </div>
+                        </div>
+
+                        <!-- Alertas ciudadanas activas para esta ruta -->
+                        <div id="tripStepAlertsArea" style="display: none;"></div>
+
+                        <!-- Línea de tiempo paso a paso -->
+                        <div id="stepTimelineContainer" class="step-timeline"></div>
+
+                        <!-- Acción secundaria: inspeccionar ruta completa IDA/RETORNO -->
+                        <div class="step-footer-actions" id="stepFooterActions"></div>
+                    </div>
+
+                </div>
+
+                <!-- Barra fija inferior CTA estilo Uber (cuando hay opciones de bus) -->
+                <div id="uberCtaBar" class="uber-cta-bar" style="display: none;">
+                    <button id="btnOpenTripSteps" class="btn-uber-primary btn-uber-block" type="button">
+                        Ver guía paso a paso
+                    </button>
+                </div>
+
+            </section>
+
+            <!-- =============================================================
+                 VISTA 2: DIRECTORIO COMPLETO DE 23 RUTAS + FICHA TÉCNICA
+                 ============================================================= -->
+            <section id="viewCatalog" class="panel-view" aria-label="Catálogo completo de 23 rutas SETPasto">
+
+                <!-- Subvista Lista del Catálogo -->
+                <div id="catalogListState" class="catalog-container">
+                    <div class="catalog-controls">
+                        <div class="catalog-search-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input
+                                type="text"
+                                id="catalogSearchInput"
+                                class="catalog-search-input"
+                                placeholder="Filtrar ruta (ej. E2, C10, Obonuco, UDENAR...)"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="trip-filter-pills">
+                            <button class="filter-tab active" data-filter="TODAS" type="button">Todas (23)</button>
+                            <button class="filter-tab" data-filter="ESTRATEGICA" type="button">Estratégicas (7)</button>
+                            <button class="filter-tab" data-filter="COMPLEMENTARIA" type="button">Complementarias (16)</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-scroll-body">
+                        <div id="groupEstrategicas" class="catalog-group">
+                            <h3 class="catalog-group-title">
+                                <span class="group-dot dot-est"></span>
+                                Rutas Estratégicas (E1 – E7)
+                            </h3>
+                            <div id="gridEstrategicas" class="catalog-grid"></div>
+                        </div>
+
+                        <div id="groupComplementarias" class="catalog-group">
+                            <h3 class="catalog-group-title">
+                                <span class="group-dot dot-comp"></span>
+                                Rutas Complementarias (C1 – C16)
+                            </h3>
+                            <div id="gridComplementarias" class="catalog-grid"></div>
+                        </div>
+
+                        <footer class="panel-mini-footer">
+                            <p><strong>RutiPasto</strong> · SETPasto / Avante · Tarifa $2.700 COP</p>
+                            <a href="https://avante.gov.co" target="_blank" rel="noopener">Portal oficial Avante SETP</a>
+                        </footer>
                     </div>
                 </div>
-                <button id="btnClosePanel" class="btn-close-panel" type="button" title="Ver todas las rutas" aria-label="Cerrar ficha de ruta">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
 
-            <!-- Área de Alertas y Novedades Activas para esta ruta -->
-            <div id="routeAlertsArea" style="display: none;"></div>
-
-            <!-- Control de Sentido [ IDA ] [ RETORNO ] -->
-            <div class="direction-control-bar">
-                <div class="direction-buttons">
-                    <button id="btnSentidoIda" class="btn-direction active" type="button">IDA</button>
-                    <button id="btnSentidoRetorno" class="btn-direction" type="button">RETORNO</button>
-                </div>
-                <div id="directionSummary" class="direction-summary">
-                    Jamondino → Briceño
-                </div>
-            </div>
-
-            <!-- Ficha Técnica -->
-            <div class="route-info-grid">
-                <div class="info-item">
-                    <span class="info-label">Horario Despacho</span>
-                    <span id="infoHorario" class="info-value">05:50 - 20:00</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Frecuencia Estimada</span>
-                    <span id="infoFrecuencia" class="info-value">7 - 10 min</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Tarifa Oficial</span>
-                    <span id="infoTarifa" class="info-value">$2.700 COP</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Paradas Registradas</span>
-                    <span id="infoParadas" class="info-value">40 paradas</span>
-                </div>
-            </div>
-
-            <!-- Listado Interactivo de Paradas -->
-            <div class="stops-section">
-                <div class="stops-header">
-                    <div class="stops-title">
-                        <span>Paradas del recorrido</span>
-                        <span id="stopsCounter" class="stops-counter">40 paradas</span>
+                <!-- Subvista Detalle de Ruta Seleccionada (IDA / RETORNO) -->
+                <div id="routePanel" class="route-detail-view" style="display: none;">
+                    <div class="route-detail-header">
+                        <button id="btnClosePanel" class="btn-back-circle" type="button" title="Volver al catálogo" aria-label="Volver a todas las rutas">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                        </button>
+                        <div class="route-detail-title">
+                            <div class="route-badge-row">
+                                <span id="panelRouteCode" class="route-pill pill-complementaria">C10</span>
+                                <span id="panelRouteType" class="route-type-label">Complementaria</span>
+                                <span id="panelServiceStatus" class="service-pill">En servicio</span>
+                            </div>
+                            <div class="route-direction-line">
+                                <span id="panelTrajOrigen">Jamondino</span>
+                                <span class="arrow-sep">→</span>
+                                <span id="panelTrajDestino">Briceño</span>
+                            </div>
+                        </div>
                     </div>
-                    <span style="font-size: 0.75rem; color: var(--color-text-muted);">Toca una parada para enfocarla en el mapa</span>
+
+                    <!-- Área de Alertas Activas para esta ruta -->
+                    <div id="routeAlertsArea" style="display: none;"></div>
+
+                    <!-- Alternador de Sentido IDA / RETORNO -->
+                    <div class="direction-switcher-box">
+                        <div class="direction-segmented">
+                            <button id="btnSentidoIda" class="dir-btn active" type="button">IDA</button>
+                            <button id="btnSentidoRetorno" class="dir-btn" type="button">RETORNO</button>
+                        </div>
+                        <span id="directionSummary" class="direction-caption">Jamondino → Briceño</span>
+                    </div>
+
+                    <div class="panel-scroll-body">
+                        <!-- Ficha técnica compacta -->
+                        <div class="tech-specs-grid">
+                            <div class="spec-box">
+                                <span class="spec-label">Lun - Vie</span>
+                                <span id="infoHorario" class="spec-val">05:50 - 20:00</span>
+                            </div>
+                            <div class="spec-box">
+                                <span class="spec-label">Frecuencia</span>
+                                <span id="infoFrecuencia" class="spec-val">7 - 10 min</span>
+                            </div>
+                            <div class="spec-box">
+                                <span class="spec-label">Sáb / Dom</span>
+                                <span id="infoHorarioFin" class="spec-val">06:00 - 19:00</span>
+                            </div>
+                            <div class="spec-box">
+                                <span class="spec-label">Tarifa</span>
+                                <span id="infoTarifa" class="spec-val">$2.700 COP</span>
+                            </div>
+                        </div>
+
+                        <!-- Lista de paradas clicables -->
+                        <div class="stops-list-header">
+                            <span class="section-kicker">Paradas en este sentido</span>
+                            <span id="stopsCounter" class="stops-count-tag">40 paradas</span>
+                        </div>
+                        <div id="stopsListScroll" class="stops-timeline-list"></div>
+                    </div>
                 </div>
-                <div id="stopsListScroll" class="stops-list-scroll"></div>
-            </div>
-        </section>
 
-        <!-- Catálogo General: Todas las Rutas (C1-C16 y E1-E7) -->
-        <section class="catalog-section" aria-label="Directorio completo de rutas">
-            <div class="catalog-header">
-                <h2 class="section-title">
-                    <span>Todas las rutas del SETPasto</span>
-                </h2>
-                <div class="filter-tabs">
-                    <button class="filter-tab active" data-filter="TODAS" type="button">Todas (23)</button>
-                    <button class="filter-tab" data-filter="COMPLEMENTARIA" type="button">Complementarias (16)</button>
-                    <button class="filter-tab" data-filter="ESTRATEGICA" type="button">Estratégicas (7)</button>
-                </div>
-            </div>
-
-            <!-- Grupo Rutas Complementarias -->
-            <div id="groupComplementarias" class="routes-group">
-                <h3 class="group-title">
-                    <span>🔷 Rutas Complementarias (C1 – C16)</span>
-                </h3>
-                <div id="gridComplementarias" class="routes-grid"></div>
-            </div>
-
-            <!-- Grupo Rutas Estratégicas -->
-            <div id="groupEstrategicas" class="routes-group">
-                <h3 class="group-title">
-                    <span>🔶 Rutas Estratégicas (E1 – E7)</span>
-                </h3>
-                <div id="gridEstrategicas" class="routes-grid"></div>
-            </div>
-        </section>
-
+            </section>
+        </aside>
     </main>
 
-    <!-- Footer -->
-    <footer class="app-footer">
-        <div class="footer-content">
-            <p><strong>Rutas Pasto Offline</strong> — Sistema Estratégico de Transporte Público de San Juan de Pasto (SETPasto / Avante).</p>
-            <p style="font-size: 0.75rem; color: var(--color-text-muted);">
-                Los recorridos y horarios del transporte público pueden cambiar según disposiciones operativas y decretos municipales.
-                Esta aplicación utiliza información almacenada localmente para garantizar disponibilidad sin conexión. Tarifa vigente: $2.700 COP.
-            </p>
-            <div class="footer-links">
-                <a href="https://avante.gov.co" target="_blank" rel="noopener">Portal Avante SETP</a>
-                <span>•</span>
-                <a href="#" onclick="mostrarTodasLasRutas(); window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Volver arriba</a>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Modal para Reportar Alerta Ciudadana en Tiempo Real (Supabase) -->
+    <!-- =====================================================================
+         MODAL REPORTAR ALERTA CIUDADANA (SUPABASE TIEMPO REAL)
+         ===================================================================== -->
     <div id="modalAlerta" class="modal-overlay" aria-hidden="true">
         <div class="modal-card" role="dialog" aria-labelledby="modalAlertaTitle">
             <div class="modal-header">
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <span style="color: #EF4444; font-size: 1.2rem;">📢</span>
-                    <h3 id="modalAlertaTitle" style="font-size: 1.1rem; font-weight: 800; margin: 0;">Reportar Novedad en Pasto</h3>
+                <div class="modal-title-group">
+                    <span class="modal-icon-alert" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </span>
+                    <h3 id="modalAlertaTitle">Reportar novedad vial</h3>
                 </div>
                 <button id="btnCloseModalAlerta" class="btn-close-modal" type="button" aria-label="Cerrar modal">&times;</button>
             </div>
             <form id="formNuevaAlerta" class="modal-body">
-                <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-bottom: 0.8rem;">
-                    Informa a otros usuarios sobre desvíos, trancones o cierres viales. Se sincronizará en tiempo real con Supabase.
+                <p class="modal-helper">
+                    Avisa a otros pasajeros en Pasto sobre desvíos, trancones o cierres. Se publica en tiempo real.
                 </p>
 
                 <div class="form-group">
-                    <label for="alertaTipo" class="form-label">Tipo de Novedad</label>
+                    <label for="alertaTipo" class="form-label">Tipo de novedad</label>
                     <select id="alertaTipo" class="form-select" required>
-                        <option value="desvio">🔀 Desvío de Ruta</option>
-                        <option value="congestion">🚗 Trancón / Congestión Fuerte</option>
-                        <option value="obra">🚧 Calle Cerrada / Obras</option>
-                        <option value="accidente">⚠️ Accidente Vial</option>
-                        <option value="retraso">⏱️ Retraso en Despacho de Buses</option>
-                        <option value="otro">ℹ️ Otro Aviso</option>
+                        <option value="desvio">🔀 Desvío de ruta</option>
+                        <option value="congestion">🚗 Trancón / congestión fuerte</option>
+                        <option value="obra">🚧 Calle cerrada / obras</option>
+                        <option value="accidente">⚠️ Accidente vial</option>
+                        <option value="retraso">⏱️ Retraso en despacho</option>
+                        <option value="otro">ℹ️ Otro aviso</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="alertaTitulo" class="form-label">Título corto / Lugar</label>
+                    <label for="alertaTitulo" class="form-label">Lugar o título corto</label>
                     <input type="text" id="alertaTitulo" class="form-input" placeholder="Ej: Cierre en Calle 18 con Cra 27" required maxlength="80">
                 </div>
 
                 <div class="form-group">
-                    <label for="alertaRuta" class="form-label">Ruta Afectada (Opcional)</label>
+                    <label for="alertaRuta" class="form-label">Ruta afectada (opcional)</label>
                     <select id="alertaRuta" class="form-select">
-                        <option value="">Cualquier ruta / Toda la vía</option>
-                        <option value="C1">C1</option><option value="C2">C2</option><option value="C3">C3</option>
-                        <option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option>
-                        <option value="C7">C7</option><option value="C8">C8</option><option value="C9">C9</option>
-                        <option value="C10">C10</option><option value="C11">C11</option><option value="C12">C12</option>
-                        <option value="C13">C13</option><option value="C14">C14</option><option value="C15">C15</option>
-                        <option value="C16">C16</option><option value="E1">E1</option><option value="E2">E2</option>
-                        <option value="E3">E3</option><option value="E4">E4</option><option value="E5">E5</option>
-                        <option value="E6">E6</option><option value="E7">E7</option>
+                        <option value="">Todas las rutas / vía general</option>
+                        <optgroup label="Estratégicas (E1 – E7)">
+                            <option value="E1">E1 · Dolores ↔ UDENAR</option>
+                            <option value="E2">E2 · Altos de Chapalito ↔ UDENAR</option>
+                            <option value="E3">E3 · Altamira ↔ San Ezequiel Moreno</option>
+                            <option value="E4">E4 · Genoy ↔ Jamondino</option>
+                            <option value="E5">E5 · Briceño ↔ Catambuco</option>
+                            <option value="E6">E6 · Sindagua ↔ Mariluz</option>
+                            <option value="E7">E7 · Anganoy ↔ Sol de Oriente</option>
+                        </optgroup>
+                        <optgroup label="Complementarias (C1 – C16)">
+                            <option value="C1">C1 · Obonuco ↔ Altos de Chapalito</option>
+                            <option value="C2">C2 · Altavista ↔ La Paz</option>
+                            <option value="C3">C3 · Gilberto Pabón ↔ Arnulfo Guerrero</option>
+                            <option value="C4">C4 · Jongovito ↔ El Porvenir</option>
+                            <option value="C5">C5 · Buesaquillo ↔ UDENAR / Briceño</option>
+                            <option value="C6">C6 · Catambuco ↔ CAM Anganoy</option>
+                            <option value="C7">C7 · Anganoy ↔ Altos de Chapalito</option>
+                            <option value="C8">C8 · Cujacal ↔ San Martín</option>
+                            <option value="C9">C9 · Villa Nueva ↔ UDENAR</option>
+                            <option value="C10">C10 · Jamondino ↔ Briceño</option>
+                            <option value="C11">C11 · Villa Nueva ↔ Mocondino</option>
+                            <option value="C12">C12 · Briceño ↔ Villaflor</option>
+                            <option value="C13">C13 · Santa Mónica ↔ Santa Rita</option>
+                            <option value="C14">C14 · Altos de Daza ↔ Lorenzo</option>
+                            <option value="C15">C15 · Obonuco ↔ Villa Nueva</option>
+                            <option value="C16">C16 · Cabrera / La Laguna ↔ Anganoy</option>
+                        </optgroup>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="alertaDesc" class="form-label">Descripción detallada</label>
-                    <textarea id="alertaDesc" class="form-textarea" rows="2" placeholder="Explica brevemente lo que ocurre para que otros usuarios tomen rutas alternas..."></textarea>
+                    <label for="alertaDesc" class="form-label">Detalles adicionales</label>
+                    <textarea id="alertaDesc" class="form-textarea" rows="2" placeholder="Indica brevemente qué sucede para ayudar a otros usuarios..."></textarea>
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" id="btnCancelModalAlerta" class="btn-secondary">Cancelar</button>
-                    <button type="submit" id="btnSubmitAlerta" class="btn-primary">
-                        <span>Publicar Alerta</span>
+                    <button type="button" id="btnCancelModalAlerta" class="btn-uber-ghost">Cancelar</button>
+                    <button type="submit" id="btnSubmitAlerta" class="btn-uber-danger">
+                        <span>Publicar alerta</span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Notificación emergente de Actualización PWA Disponible -->
+    <!-- =====================================================================
+         BANNER DE ACTUALIZACIÓN AUTOMÁTICA PWA (SIN REINSTALAR)
+         ===================================================================== -->
     <div id="updateBanner" class="update-banner" role="alert" style="display: none;">
         <div class="update-banner-content">
-            <div class="update-banner-icon">🚀</div>
+            <div class="update-banner-icon">⚡</div>
             <div class="update-banner-text">
-                <strong>¡Nueva versión disponible!</strong>
-                <span>Hay mejoras y novedades listas para usar.</span>
+                <strong>Nueva versión disponible</strong>
+                <span>Actualiza RutiPasto sin reinstalar.</span>
             </div>
         </div>
         <div class="update-banner-actions">
-            <button id="btnApplyUpdate" class="btn-update-action">Actualizar</button>
-            <button id="btnDismissUpdate" class="btn-update-close" aria-label="Cerrar notificación">&times;</button>
+            <button id="btnApplyUpdate" class="btn-update-action" type="button">Actualizar</button>
+            <button id="btnDismissUpdate" class="btn-update-close" type="button" aria-label="Cerrar notificación">&times;</button>
         </div>
     </div>
 
-    <!-- Scripts locales (Sin dependencias externas) -->
+    <!-- Scripts locales (100% estáticos y offline-first) -->
     <script src="assets/leaflet/leaflet.js"></script>
     <script src="data/rutas.js"></script>
     <script src="data/lugares.js"></script>
     <script src="data/supabase.js"></script>
+    <script src="router.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
