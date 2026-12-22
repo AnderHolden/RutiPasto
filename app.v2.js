@@ -244,8 +244,8 @@ function mostrarVistaInicialMapa() {
     });
 
     const isDesktop = window.innerWidth >= 900;
-    const center = isDesktop ? [1.2136, -77.291] : CENTRO_PASTO;
-    AppState.mapa.setView(center, ZOOM_INICIAL, { animate: true });
+    const center = isDesktop ? [1.2136, -77.291] : [1.201, -77.2811];
+    AppState.mapa.setView(center, isDesktop ? ZOOM_INICIAL : 12, { animate: true });
 }
 
 /**
@@ -1984,7 +1984,7 @@ function establecerEstadoSheet(nuevoEstado) {
             sideControls.style.opacity = '1';
             sideControls.style.pointerEvents = 'auto';
         } else if (nuevoEstado === 'half') {
-            sideControls.style.bottom = 'calc(56dvh + 12px)';
+            sideControls.style.bottom = 'calc(50dvh + 12px)';
             sideControls.style.opacity = '1';
             sideControls.style.pointerEvents = 'auto';
         } else {
@@ -2476,9 +2476,10 @@ function renderizarAlertasEnContenedor(containerId, rutaIds) {
 function registrarPWA() {
     if ('serviceWorker' in navigator) {
         let refreshing = false;
+        const hadController = Boolean(navigator.serviceWorker.controller);
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!refreshing) {
+            if (hadController && !refreshing) {
                 refreshing = true;
                 window.location.reload();
             }

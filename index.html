@@ -18,8 +18,17 @@
     <!-- Leaflet CSS local (sin dependencias externas obligatorias) -->
     <link rel="stylesheet" href="assets/leaflet/leaflet.css">
 
-    <!-- Sistema de Diseño Uber-Style para RutiPasto -->
-    <link rel="stylesheet" href="styles.css">
+    <!-- Sistema de Diseño Uber-Style para RutiPasto (v2 cache-bust contra SW v1.6) -->
+    <link rel="stylesheet" href="styles.v2.css">
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistration('/').then(function (reg) {
+                if (reg && reg.waiting) {
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+            }).catch(function () {});
+        }
+    </script>
 </head>
 <body>
 
@@ -626,9 +635,9 @@
     <!-- Scripts locales (100% estáticos y offline-first) -->
     <script src="assets/leaflet/leaflet.js"></script>
     <script src="data/rutas.js"></script>
-    <script src="data/lugares.js"></script>
+    <script src="data/lugares.v2.js"></script>
     <script src="data/supabase.js"></script>
     <script src="router.js"></script>
-    <script src="app.js"></script>
+    <script src="app.v2.js"></script>
 </body>
 </html>

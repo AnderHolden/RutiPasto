@@ -1,19 +1,22 @@
-# Cloudflare Pages & Netlify Headers
+# Cloudflare Pages & Workers Assets Headers
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
   Service-Worker-Allowed: /
 
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 
-/app.js
+/app.v2.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /router.js
   Cache-Control: public, max-age=0, must-revalidate
 
-/styles.css
+/styles.v2.css
   Cache-Control: public, max-age=0, must-revalidate
 
 /manifest.json
@@ -24,7 +27,7 @@
 /data/rutas.js
   Cache-Control: public, max-age=86400
 
-/data/lugares.js
+/data/lugares.v2.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /data/supabase.js

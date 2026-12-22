@@ -127,6 +127,10 @@ button, input, select, textarea {
     color: inherit;
 }
 
+svg {
+    max-width: 100%;
+}
+
 /* ==========================================================================
    MAPA PANTALLA COMPLETA
    ========================================================================== */
@@ -447,7 +451,7 @@ button, input, select, textarea {
 .map-side-controls {
     position: fixed;
     right: 12px;
-    bottom: calc(56dvh + 12px);
+    bottom: calc(50dvh + 12px);
     z-index: 580;
     display: flex;
     flex-direction: column;
@@ -616,7 +620,7 @@ button, input, select, textarea {
     box-shadow: var(--shadow-sheet);
     display: flex;
     flex-direction: column;
-    height: 54dvh;
+    height: 50dvh;
     max-height: calc(100dvh - 68px);
     transition: height var(--transition-sheet), transform var(--transition-sheet);
     overflow: hidden;
@@ -628,7 +632,7 @@ button, input, select, textarea {
 }
 
 .uber-panel.sheet-half {
-    height: 56dvh;
+    height: 50dvh;
 }
 
 .uber-panel.sheet-full {
@@ -755,7 +759,7 @@ button, input, select, textarea {
 .panel-scroll-body {
     flex: 1;
     overflow-y: auto;
-    padding: 0 16px 18px;
+    padding: 0 16px 28px;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
 }
